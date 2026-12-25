@@ -1,30 +1,32 @@
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
-class Handler(BaseHTTPRequestHandler):
+import os
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import json
+
+class MyHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        page = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Docker Web App</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 720px; margin: 10vh auto; padding: 24px; }
-    main { background: #f2f5f8; padding: 28px; border-radius: 14px; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Hello from Docker!</h1>
-    <p>This small Python web app is running inside a container.</p>
-  </main>
-</body>
-</html>"""
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(page.encode("utf-8"))
+        if self.path == "/health":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "healthy"}).encode())
+        else:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"""
+                <html>
+                <head><title>Workora Cloud App</title></head>
+                <body>
+                    <h1>My Docker App is Live!</h1>
+                    <p>Successfully deployed using Docker.</p>
+                </body>
+                </html>
+            """)
 
-if __name__ == "__main__":
-    print("Server listening on 0.0.0.0:8000")
-    HTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+port = int(os.environ.get("PORT", 8000))
+server = HTTPServer(("0.0.0.0", port), MyHandler)
+
+print(f"Server running on port {port}")
+server.serve_forever()
+
